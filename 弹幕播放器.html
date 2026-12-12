@@ -1,0 +1,735 @@
+<!DOCTYPE html>
+<!-- saved from url=(0020)https://art.txnp.cn/ -->
+<html lang="zh-CN"><head><meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0">
+    <meta name="description" id="siteDesc" content="支持去除资源站插播广告，无广告无弹窗纯净观影。如果是官采可选集/跳过片头片尾/播放结束自动播放下一集。所有视频格式均可使用本播放器播放，如m3u8,mp4～等等~。影视,播放器,视频播放器,在线观影,免费观影,在线解析,免费解析,去广告播放器,纯净播放器,m3u8解析,mp4播放,网页播放器,视频去插播,影视接口">
+    <meta name="keywords" content="影视,播放器,视频播放器,在线观影,免费观影,在线解析,免费解析,去广告播放器,纯净播放器,m3u8解析,mp4播放,网页播放器,视频去插播,影视接口">
+    <title>弹幕播放器</title>
+    <style>
+        :root {
+            --accent: #d0ac67;
+            --bg-color: #f4f7f6;
+            --panel-bg: #ffffff;
+            --border-color: #e2e8f0;
+            --text-main: #2d3748;
+            --text-muted: #718096;
+        }
+
+        * { box-sizing: border-box; }
+
+        body {
+            background: var(--bg-color);
+            margin: 0;
+            padding: 0;
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+            color: var(--text-main);
+        }
+
+        #box {
+            width: 100%;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 16px 32px;
+        }
+
+        .top-section {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .welcome-text {
+            font-size: 24px;
+            font-weight: bold;
+            color: var(--text-main);
+            display: block;
+        }
+
+        .clock-text {
+            font-size: 13px;
+            margin-top: 8px;
+            color: var(--text-muted);
+        }
+
+        .card {
+            width: 100%;
+            max-width: 560px;
+            background: var(--panel-bg);
+            border: 1px solid var(--border-color);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.05);
+            padding: 28px 24px;
+            margin-bottom: 20px;
+        }
+
+        .parse-row {
+            display: flex;
+            gap: 10px;
+            align-items: stretch;
+        }
+
+        .action-input {
+            flex: 1;
+            min-width: 0;
+            padding: 12px 15px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            font-size: 15px;
+            outline: none;
+            color: var(--text-main);
+            background: #fff;
+            transition: all 0.2s;
+        }
+
+        .action-input:focus {
+            border-color: var(--accent);
+            box-shadow: 0 0 0 3px rgba(0,0,0,0.04);
+        }
+
+        .route-trigger {
+            flex-shrink: 0;
+            display: none;
+            align-items: center;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: #fff;
+            color: var(--text-main);
+            font-size: 14px;
+            padding: 0 32px 0 14px;
+            cursor: pointer;
+            outline: none;
+            position: relative;
+            max-width: 140px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            transition: all 0.2s;
+        }
+
+        .route-trigger:hover { border-color: var(--accent); }
+
+        .route-trigger::after {
+            content: "";
+            position: absolute;
+            right: 14px;
+            top: 50%;
+            width: 8px;
+            height: 8px;
+            border-right: 2px solid var(--text-muted);
+            border-bottom: 2px solid var(--text-muted);
+            transform: translateY(-70%) rotate(45deg);
+            pointer-events: none;
+        }
+
+        .route-overlay {
+            display: none;
+            position: fixed;
+            top: 0; left: 0;
+            width: 100vw; height: 100vh;
+            background: rgba(0,0,0,0.4);
+            backdrop-filter: blur(4px);
+            -webkit-backdrop-filter: blur(4px);
+            z-index: 9999998;
+            opacity: 0;
+            transition: opacity 0.3s ease;
+        }
+
+        .route-popup {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -45%);
+            width: min(88vw, 420px);
+            max-height: 86vh;
+            background: rgba(255,255,255,0.9);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border-radius: 24px;
+            box-shadow: 0 20px 50px rgba(0,0,0,0.15), 0 0 0 1px rgba(255,255,255,0.6) inset;
+            z-index: 9999999;
+            opacity: 0;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+            flex-direction: column;
+        }
+
+        .route-popup-head {
+            padding: 20px 25px;
+            border-bottom: 1px solid rgba(0,0,0,0.08);
+            flex-shrink: 0;
+            text-align: center;
+            font-size: 17px;
+            font-weight: bold;
+            color: var(--text-main);
+        }
+
+        .route-popup-list {
+            padding: 18px 16px 20px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .route-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 12px 16px;
+            margin-bottom: 10px;
+            border: 1px solid var(--border-color);
+            border-radius: 12px;
+            background: rgba(255,255,255,0.6);
+            color: var(--text-main);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .route-item:last-child { margin-bottom: 0; }
+
+        .route-item:hover { border-color: var(--accent); }
+
+        .route-item.active {
+            border-color: var(--accent);
+            background: var(--accent);
+            color: #fff;
+            font-weight: bold;
+        }
+
+        .route-item .route-check {
+            font-size: 13px;
+            opacity: 0;
+        }
+
+        .route-item.active .route-check { opacity: 1; }
+
+        .action-hint {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin: 14px 0 18px;
+            text-align: center;
+        }
+
+        .action-btn {
+            width: 100%;
+            padding: 12px 30px;
+            font-size: 15px;
+            color: #fff;
+            background: var(--accent);
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .action-btn:active {
+            transform: scale(0.98);
+            opacity: 0.9;
+        }
+
+        .api-link {
+            font-size: 14px;
+            word-break: break-all;
+            color: var(--accent);
+            background: var(--bg-color);
+            border-radius: 10px;
+            padding: 12px 14px;
+            line-height: 1.6;
+            text-align: center;
+        }
+
+        .link-card {
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            gap: 12px;
+        }
+        .link-card .api-link {
+            flex: 1 1 auto;
+            min-width: 0;
+        }
+        .link-card .instruction {
+            flex: 1 1 100%;
+            margin-top: 0;
+        }
+        .copy-btn {
+            flex: 0 0 auto;
+            border: none;
+            background: var(--accent);
+            color: #fff;
+            font-size: 13px;
+            font-weight: bold;
+            padding: 12px 20px;
+            border-radius: 10px;
+            cursor: pointer;
+            transition: all 0.2s;
+            white-space: nowrap;
+        }
+        .copy-btn:hover { opacity: 0.9; }
+        .copy-btn:active { transform: scale(0.98); }
+
+        .instruction {
+            font-size: 12px;
+            color: var(--text-muted);
+            margin-top: 10px;
+            text-align: center;
+        }
+
+        .small-tips {
+            font-size: 13px;
+            color: var(--text-muted);
+            line-height: 1.9;
+            text-align: center;
+        }
+
+        .disclaimer-title {
+            font-size: 14px;
+            font-weight: bold;
+            margin-bottom: 8px;
+            color: var(--text-main);
+            text-align: center;
+        }
+
+        .disclaimer-text {
+            font-size: 12px;
+            color: var(--text-muted);
+            line-height: 1.7;
+            text-align: justify;
+        }
+
+        @media screen and (max-width: 480px) {
+            .route-trigger { max-width: 96px; padding: 0 28px 0 10px; font-size: 13px; }
+            .welcome-text { font-size: 21px; }
+            .link-card .api-link { flex: 1 1 100%; order: 1; }
+            .link-card .instruction { order: 2; }
+            .copy-btn { flex: 1 1 100%; order: 3; }
+        }
+
+        .row-main, .row-foot {
+            width: 100%;
+            max-width: 560px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+        }
+
+        body.embed-landscape {
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        body.embed-landscape #box {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 1100px;
+            min-height: 0;
+            padding: 24px 28px;
+            display: flex;
+            flex-direction: column;
+            align-items: stretch;
+            gap: 18px;
+            transform-origin: top left;
+        }
+
+        body.embed-landscape .top-section { margin-bottom: 0; }
+        body.embed-landscape .welcome-text { font-size: 26px; }
+        body.embed-landscape .clock-text { font-size: 14px; margin-top: 6px; }
+
+        body.embed-landscape .row-main {
+            max-width: none;
+            flex: 1 1 auto;
+            flex-direction: row;
+            gap: 22px;
+            align-items: stretch;
+        }
+        body.embed-landscape .row-main .parse-card { flex: 1 1 auto; min-width: 0; }
+        body.embed-landscape .row-main .link-card {
+            flex: 0 0 auto;
+            width: auto;
+            max-width: 340px;
+            align-items: stretch;
+            flex-direction: column;
+            flex-wrap: nowrap;
+            justify-content: center;
+            gap: 20px;
+        }
+        body.embed-landscape .row-main .link-card .api-link {
+            flex: 0 0 auto;
+            max-width: 100%;
+            white-space: nowrap;
+            word-break: normal;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            font-size: 20px;
+            padding: 16px 18px;
+        }
+        body.embed-landscape .row-main .link-card .instruction {
+            flex: 0 0 auto;
+            font-size: 17px;
+            margin: 0;
+        }
+        body.embed-landscape .row-main .link-card .copy-btn {
+            flex: 0 0 auto;
+            align-self: center;
+            font-size: 20px;
+            padding: 16px 40px;
+            border-radius: 14px;
+        }
+
+        body.embed-landscape .row-main .parse-card { padding: 42px 48px; }
+        body.embed-landscape .row-main .parse-card .action-input {
+            padding: 22px 26px;
+            font-size: 26px;
+            border-radius: 16px;
+        }
+        body.embed-landscape .row-main .parse-card .route-trigger {
+            font-size: 22px;
+            padding: 0 50px 0 24px;
+            max-width: 210px;
+        }
+        body.embed-landscape .row-main .parse-card .route-trigger::after {
+            width: 12px;
+            height: 12px;
+        }
+        body.embed-landscape .row-main .parse-card .action-hint {
+            font-size: 20px;
+            margin: 28px 0 32px;
+        }
+        body.embed-landscape .row-main .parse-card .action-btn {
+            padding: 22px 34px;
+            font-size: 26px;
+            border-radius: 16px;
+        }
+
+        body.embed-landscape .row-foot {
+            max-width: none;
+            flex: 0 0 auto;
+            flex-direction: row;
+            gap: 22px;
+            align-items: stretch;
+        }
+        body.embed-landscape .tips-card { flex: 1 1 50%; min-width: 0; }
+        body.embed-landscape .disclaimer-card { flex: 1 1 50%; min-width: 0; }
+
+        body.embed-landscape .card {
+            max-width: none;
+            margin-bottom: 0;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+        }
+    </style>
+</head>
+<body>
+
+<div id="box">
+    <div class="top-section">
+        <span class="welcome-text">弹幕播放器</span>
+        <span class="clock-text" id="currentTime">2026年11月22日 10:52:01</span>
+    </div>
+
+    <div class="row-main">
+        <div class="card parse-card">
+            <div class="parse-row">
+                <input type="text" id="videoUrl" class="action-input" placeholder="请输入需要解析/去插播的链接">
+                <div class="route-trigger" id="routeTrigger" style="display: flex;" onclick="openRoutePopup()">默认</div>
+            </div>
+            <div class="action-hint">请输入需要解析/去插播的链接(自动识别去除多余文字)</div>
+            <button class="action-btn" onclick="startParse()">开始解析/去插播</button>
+        </div>
+
+        <div class="card link-card">
+            <div class="api-link" id="linkText">https://art.txnp.cn/?url=</div>
+            <button class="copy-btn" id="copyBtn" onclick="copyApi()">复制</button>
+            <div class="instruction">上方链接为接口，可复制后自行调用</div>
+        </div>
+    </div>
+
+    <div class="row-foot">
+        <div class="card tips-card">
+            <div class="small-tips" id="tipsDiv">支持去除资源站插播广告，无广告无弹窗纯净观影<br>如果是官采可选集/跳过片头片尾/播放结束自动播放下一集<br>所有视频格式均可使用本播放器播放，如m3u8,mp4～等等~<br>影视,播放器,视频播放器,在线观影,免费观影,在线解析,免费解析,去广告播放器,纯净播放器,m3u8解析,mp4播放,网页播放器,视频去插播,影视接口</div>
+        </div>
+
+        <div class="card disclaimer-card">
+            <div class="disclaimer-title">本站仅作用于播放正规合法的视频内容</div>
+            <div class="disclaimer-text">
+                本站提供的服务仅供学习与交流使用。所有视频资源均来自使用者输入的第三方网络，本站服务器不存储、不录制、不上传任何视频文件。视频版权归属其合法持有人所有。请遵守相关法律法规，本站不对使用者的任何行为及引发的后果承担法律责任。
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="route-overlay" id="routeOverlay" onclick="closeRoutePopup()"></div>
+<div class="route-popup" id="routePopup">
+    <div class="route-popup-list" id="routePopupList"><div class="route-item active"><span class="route-name">默认</span><span class="route-check">✓ 当前线路</span></div><div class="route-item"><span class="route-name">去插播</span><span class="route-check">✓ 当前线路</span></div></div>
+</div>
+
+<script>
+    let baseApiUrl = "";
+
+    function isEmbedded() {
+        try {
+            return window.self !== window.top;
+        } catch (e) {
+            return true;
+        }
+    }
+
+    var embedScale = 1;
+    var popupScale = 1;
+
+    function applyEmbedLayout() {
+        let embedded = isEmbedded();
+        let landscape = window.innerWidth > window.innerHeight;
+        let box = document.getElementById("box");
+
+        if (embedded && landscape) {
+            document.body.classList.add("embed-landscape");
+            box.style.transform = "none";
+            box.style.height = "auto";
+            let contentW = box.offsetWidth;
+            let naturalH = box.offsetHeight;
+            if (contentW <= 0 || naturalH <= 0) return;
+            let scale = Math.min(window.innerWidth / contentW, window.innerHeight / naturalH);
+            let targetH = window.innerHeight / scale;
+            if (targetH < naturalH) targetH = naturalH;
+            box.style.height = targetH + "px";
+            box.style.transform = "scale(" + scale + ")";
+            let scaledW = contentW * scale;
+            let scaledH = targetH * scale;
+            let left = (window.innerWidth - scaledW) / 2;
+            let top = (window.innerHeight - scaledH) / 2;
+            box.style.left = (left > 0 ? left : 0) + "px";
+            box.style.top = (top > 0 ? top : 0) + "px";
+            embedScale = scale;
+        } else {
+            document.body.classList.remove("embed-landscape");
+            box.style.transform = "";
+            box.style.height = "";
+            box.style.left = "";
+            box.style.top = "";
+            embedScale = 1;
+        }
+        popupScale = Math.max(embedScale, 0.85);
+        let openPopup = document.getElementById("routePopup");
+        if (openPopup && openPopup.style.display === "flex") {
+            openPopup.style.transform = "translate(-50%, -50%) scale(" + popupScale + ")";
+            adjustRouteListHeight();
+        }
+    }
+
+    function copyApi() {
+        let text = baseApiUrl || document.getElementById("linkText").innerText;
+        let btn = document.getElementById("copyBtn");
+        function feedback(ok) {
+            if (!btn) return;
+            let old = btn.innerText;
+            btn.innerText = ok ? "已复制" : "复制失败";
+            setTimeout(function() { btn.innerText = old; }, 1500);
+        }
+        if (navigator.clipboard && window.isSecureContext) {
+            navigator.clipboard.writeText(text).then(function() { feedback(true); }, function() { legacyCopy(); });
+        } else {
+            legacyCopy();
+        }
+        function legacyCopy() {
+            try {
+                let ta = document.createElement("textarea");
+                ta.value = text;
+                ta.style.position = "fixed";
+                ta.style.opacity = "0";
+                document.body.appendChild(ta);
+                ta.select();
+                let ok = document.execCommand("copy");
+                document.body.removeChild(ta);
+                feedback(ok);
+            } catch (e) {
+                feedback(false);
+            }
+        }
+    }
+
+    window.onload = function() {
+        let currentUrl = window.location.href.split('?')[0];
+
+        let paramKey = "url";
+        if (paramKey.indexOf("param_key") !== -1) paramKey = "url";
+
+        baseApiUrl = currentUrl + "?" + paramKey + "=";
+
+        document.getElementById("linkText").innerText = baseApiUrl;
+
+        let descContent = document.getElementById("siteDesc").getAttribute("content");
+        document.getElementById("tipsDiv").innerHTML = descContent.replace(/。/g, "<br>");
+
+        initRoutes();
+
+        updateTime();
+        setInterval(updateTime, 1000);
+
+        let inputElement = document.getElementById("videoUrl");
+        let cleanInputTimer = null;
+        let lastCleanedValue = inputElement.value;
+
+        function cleanVideoUrlInput() {
+            let inputVal = inputElement.value;
+            if (!inputVal || inputVal === lastCleanedValue) return;
+
+            let urlRegex = /https?:\/\/[^\s]+/i;
+            let match = inputVal.match(urlRegex);
+            let cleanedValue = inputVal;
+
+            if (match && match.length > 0) {
+                cleanedValue = match[0].replace(/[\u4e00-\u9fa5，。！？、；：“”‘’《》【】]+$/, "");
+            }
+
+            if (inputElement.value !== cleanedValue) inputElement.value = cleanedValue;
+            lastCleanedValue = inputElement.value;
+        }
+
+        inputElement.addEventListener("input", function() {
+            clearTimeout(cleanInputTimer);
+            cleanInputTimer = setTimeout(cleanVideoUrlInput, 600);
+        });
+
+        inputElement.addEventListener("blur", function() {
+            clearTimeout(cleanInputTimer);
+            cleanVideoUrlInput();
+        });
+
+        applyEmbedLayout();
+        window.addEventListener("resize", applyEmbedLayout);
+    };
+
+    let selectedRoute = "默认";
+    let routeList = ["默认"];
+
+    function initRoutes() {
+        let routes = [];
+        try {
+            routes = JSON.parse("[\u0022默认\u0022,\u0022去插播\u0022]");
+        } catch (e) {
+            routes = ["默认"];
+        }
+        if (!Array.isArray(routes) || routes.length === 0) routes = ["默认"];
+
+        routeList = routes;
+        selectedRoute = "默认";
+
+        let triggerEl = document.getElementById("routeTrigger");
+        triggerEl.textContent = selectedRoute;
+
+        renderRouteItems();
+
+        if (routeList.length > 1) triggerEl.style.display = "flex";
+    }
+
+    function renderRouteItems() {
+        let listEl = document.getElementById("routePopupList");
+        listEl.innerHTML = "";
+        routeList.forEach(function(name) {
+            let item = document.createElement("div");
+            item.className = "route-item" + (name === selectedRoute ? " active" : "");
+            let label = document.createElement("span");
+            label.className = "route-name";
+            label.textContent = name;
+            let check = document.createElement("span");
+            check.className = "route-check";
+            check.textContent = "✓ 当前线路";
+            item.appendChild(label);
+            item.appendChild(check);
+            item.onclick = function() { selectRoute(name); };
+            listEl.appendChild(item);
+        });
+    }
+
+    function selectRoute(name) {
+        selectedRoute = name;
+        document.getElementById("routeTrigger").textContent = name;
+        renderRouteItems();
+        closeRoutePopup();
+    }
+
+    function openRoutePopup() {
+        let overlay = document.getElementById("routeOverlay");
+        let popup = document.getElementById("routePopup");
+        overlay.style.display = "block";
+        popup.style.display = "flex";
+        void overlay.offsetWidth;
+        void popup.offsetWidth;
+        popupScale = Math.max(embedScale, 0.85);
+        overlay.style.opacity = "1";
+        popup.style.opacity = "1";
+        popup.style.transform = "translate(-50%, -50%) scale(" + popupScale + ")";
+        adjustRouteListHeight();
+    }
+
+    function adjustRouteListHeight() {
+        let listEl = document.getElementById("routePopupList");
+        if (!listEl) return;
+        listEl.style.maxHeight = "";
+        let items = listEl.getElementsByClassName("route-item");
+        if (items.length === 0) return;
+        let first = items[0];
+        let itemStyle = window.getComputedStyle(first);
+        let itemH = first.offsetHeight + parseFloat(itemStyle.marginBottom || 0);
+        let popup = document.getElementById("routePopup");
+        let headEl = popup.querySelector(".route-popup-head");
+        let headH = headEl ? headEl.offsetHeight : 0;
+        let listStyle = window.getComputedStyle(listEl);
+        let listPad = parseFloat(listStyle.paddingTop || 0) + parseFloat(listStyle.paddingBottom || 0);
+        let popupMax = window.innerHeight * 0.86 / (popupScale || 1);
+        let avail = popupMax - headH - listPad;
+        let fullH = items.length * itemH;
+        if (fullH <= avail) return;
+        let fullCount = Math.floor(avail / itemH);
+        if (fullCount < 1) fullCount = 1;
+        listEl.style.maxHeight = (fullCount * itemH + itemH * 0.5) + "px";
+        listEl.style.overflowY = "auto";
+    }
+
+    function closeRoutePopup() {
+        let overlay = document.getElementById("routeOverlay");
+        let popup = document.getElementById("routePopup");
+        overlay.style.opacity = "0";
+        popup.style.opacity = "0";
+        popup.style.transform = "translate(-50%, -45%) scale(" + popupScale + ")";
+        setTimeout(function() {
+            overlay.style.display = "none";
+            popup.style.display = "none";
+        }, 300);
+    }
+
+    function updateTime() {
+        let now = new Date();
+        let year = now.getFullYear();
+        let month = String(now.getMonth() + 1).padStart(2, '0');
+        let day = String(now.getDate()).padStart(2, '0');
+        let hours = String(now.getHours()).padStart(2, '0');
+        let minutes = String(now.getMinutes()).padStart(2, '0');
+        let seconds = String(now.getSeconds()).padStart(2, '0');
+
+        let timeString = `${year}年${month}月${day}日 ${hours}:${minutes}:${seconds}`;
+        let timeEl = document.getElementById("currentTime");
+        if(timeEl) timeEl.innerText = timeString;
+    }
+
+    function startParse() {
+        let targetUrl = document.getElementById("videoUrl").value.trim();
+        if (!targetUrl) {
+            alert("请先输入链接！");
+            return;
+        }
+        let finalUrl = baseApiUrl + encodeURIComponent(targetUrl);
+        if (selectedRoute && selectedRoute !== "默认") {
+            finalUrl += "&jk=" + encodeURIComponent(selectedRoute);
+        }
+        window.location.href = finalUrl;
+    }
+</script>
+
+
+
+</body></html>
